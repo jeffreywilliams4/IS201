@@ -1,0 +1,46 @@
+/* Shared typography and navigation */
+* { box-sizing: border-box; }
+body {
+  margin: auto;
+  width: min(94%, 1120px);
+  background: #f6f9ff;
+  color: #052554;
+  font: 18px/1.6 "Avenir Next", "Segoe UI", sans-serif;
+}
+nav, footer, .matchup {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  padding: 22px 0;
+}
+nav a:first-child, footer a:first-child { margin-right: auto; }
+a { color: #0047ac; font-size: 16px; font-weight: 700; text-underline-offset: 4px; }
+a:hover { text-decoration-thickness: 3px; }
+h1, h2 { margin: 0; letter-spacing: -.045em; line-height: 1.04; }
+h1 { font-size: clamp(42px, 6vw, 72px); margin-top: 14px; }
+h2 { font-size: clamp(32px, 4vw, 46px); }
+p { max-width: 68ch; }
+
+/* The introduction and illustration share one row on wider screens. */
+header { display: grid; grid-template-columns: 1fr 1fr; background: #052554; color: white; }
+.intro { padding: clamp(24px, 4vw, 54px); align-self: center; }
+small { font: bold 13px Arial, sans-serif; text-transform: uppercase; letter-spacing: .13em; color: #afdfff; }
+img { width: 100%; height: 100%; object-fit: cover; }
+.button { display: inline-block; background: white; padding: 12px 20px; text-decoration: none; border-radius: 6px; }
+.button:hover { background: #d9edff; }
+.matchup { background: #0047ba; color: white; justify-content: space-between; padding: 16px 4%; }
+.section, #map { padding: 46px 4%; border-bottom: 1px solid #c2d4eb; }
+.section { display: grid; grid-template-columns: 1fr 2fr; gap: 30px; }
+.section p { margin-top: 0; }
+ol, ul { padding-left: 1.4em; }
+li { margin: 10px 0; }
+li::marker { color: #0047ba; font-weight: bold; }
+iframe { display: block; width: 100%; aspect-ratio: 16/9; border: 0; margin-bottom: 12px; }
+#map iframe { height: 820px; background: white; }
+@media (max-width: 800px) {
+  header, .section { grid-template-columns: 1fr; }
+  img { height: auto; }
+  nav a:first-child { width: 100%; }
+  .section, #map { padding: 32px 2%; }
+}

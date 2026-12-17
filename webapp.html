@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Playoff Lab | 2026 College Football Playoff</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf3fc;color:#002e5d;font:16px/1.5 Arial,sans-serif}
+main,nav,.hero{width:min(1160px,93%);margin:auto}
+header{background:linear-gradient(115deg,#002e5d,#0047ba);color:white}
+nav,.actions,.summary,.panel{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{padding:18px 0;border-bottom:1px solid #ffffff55}
+a{color:inherit;text-underline-offset:4px}
+nav a:first-child{margin-right:auto}
+.hero{padding:28px 0 48px}
+h1{font-size:clamp(44px,7vw,86px);line-height:1;margin:8px 0;letter-spacing:-.06em}
+small,h2{font-size:13px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase}
+p{margin:8px 0}
+main{margin-top:-24px;padding-bottom:36px}
+.panel,.game,details{background:white;border:1px solid #d5e1f1;border-radius:12px;padding:16px}
+.panel,.summary{justify-content:space-between}
+button,select{border:1px solid #aac1df;background:white;color:#003c96;border-radius:7px;padding:11px;font:bold 15px Arial;cursor:pointer}
+button:hover,button:focus-visible{background:#dbeaff}
+.primary{background:#0047ba;color:white;border-color:#0047ba}
+.primary:hover,.primary:focus-visible{background:#002e5d}
+button:disabled{opacity:.5;cursor:default}
+.summary{margin:18px 0;font-weight:bold}
+#bracket{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.round{display:flex;flex-direction:column}
+.games{display:flex;flex:1;flex-direction:column;justify-content:space-around;gap:12px}
+.game{padding:9px;box-shadow:0 3px 8px #002e5d08}
+.team{display:flex;gap:9px;width:100%;align-items:center;text-align:left;min-height:42px;font:bold 15px Arial;color:#17395f;padding:8px;border:1px solid transparent}
+.team+.team{border-top-color:#e1e8f1}
+.seed{font-size:12px;color:#527093;width:18px}
+.team b{margin-left:auto}
+.won,.picked{background:#e1eeff;color:#003ba0}
+.picked{border:1px solid #0047ba}
+.pending{font-weight:400;color:#536880}
+.note{font-size:12px;color:#425e7f;padding:4px 8px}
+#champ{background:#002e5d;color:white;padding:20px;border-radius:12px;margin-top:16px}
+#champ strong{display:block;font-size:30px}
+details{margin-top:22px}
+summary{cursor:pointer;font-weight:bold}
+.bar{display:grid;grid-template-columns:112px 1fr 60px;gap:8px;align-items:center}
+progress{width:100%;accent-color:#0047ba}
+@media(max-width:940px){#bracket{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){#bracket{grid-template-columns:1fr}.actions button{flex:1}.actions{width:100%}.summary{font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+<nav><a href="index.html">← Jeffrey Williams</a><a href="fromscratch.html">BYU Football</a></nav>
+<div class="hero">
+  <small>2026 season / College Football Playoff</small>
+  <h1>Playoff Lab</h1>
+  <p>No. 8 BYU hosts No. 9 Indiana in Provo. Can the Cougars make it past No. 1 Georgia and win it all? Pick a team in each matchup, then simulate the round to test your predictions.</p>
+  <small><a href="https://collegefootballplayoff.com/">2026–27 CFP field</a> · Mountain time · Simulated results</small>
+</div>
+</header>
+<main>
+<div class="panel">
+  <label>Upset chance
+    <select id="mode"><option value="6">Low</option><option value="3" selected>Standard</option><option value="0">Coin flip</option></select>
+  </label>
+  <div class="actions">
+    <button class="primary" id="play">Play first round</button>
+    <button id="finish">Simulate all</button>
+    <button id="reset">Reset</button>
+  </div>
+</div>
+<div class="summary" aria-live="polite"><span id="stats"></span><span id="status"></span></div>
+<div id="bracket"></div>
+<details open>
+  <summary>Simulated title chances</summary>
+  <p>Run 1,000 fresh brackets at the selected upset setting. Your current games and picks stay in place.</p>
+  <button id="sample">Run 1,000 playoffs</button>
+  <div id="odds" aria-live="polite"></div>
+</details>
+<details>
+  <summary>How the simulator works</summary>
+  <p>Seeds 1–4 get byes. Seeds 5–8 host the first round. The bracket stays fixed. First-round estimates start at 50% and add 2 percentage points per point of the displayed spread for the favorite on Standard, or 4 on Low. Later rounds use 3 or 6 percentage points per seed of advantage. Chances are capped at 95%. Coin flip gives each team 50%.</p>
+  <p>Scores are randomized after the winner is drawn. The model does not account for team statistics or injuries. Picks earn one point each and never influence results. Spreads are a fixed snapshot. Percentages are illustrative estimates. Upsets count wins by the worse seed.</p>
+</details>
+</main>
+<script>
+const get = id => document.getElementById(id)
+const teams = ['', 'Georgia','Utah','Notre Dame','Wake Forest','Texas','Tennessee','Miami','BYU','Indiana','Texas Tech','Iowa','Boise State']
+const names = ['First round','Quarterfinals','Semifinals','Championship']
+// Negative entries refer to the winner of an earlier game, numbered from 1.
+const slots = [[12,5],[9,8],[11,6],[10,7],[-1,4],[-2,1],[-3,3],[-4,2],[-5,-6],[-7,-8],[-9,-10]]
+// First-round lines are a snapshot from the supplied bracket.
+const lines = [[5,18.5],[9,1.5],[6,4.5],[7,8.5]]
+const schedule = [
+  ['Austin','Dec 19','1:30 PM','TNT'],
+  ['Provo','Dec 18','6:00 PM','ESPN'],
+  ['Knoxville','Dec 19','10:00 AM','ABC/ESPN'],
+  ['Miami Gardens','Dec 19','5:30 PM','TNT'],
+  ['Rose Bowl','Jan 1','6:00 PM','ESPN'],
+  ['Peach Bowl','Jan 1','2:00 PM','ABC/ESPN'],
+  ['Cotton Bowl','Jan 1','10:00 AM','TNT'],
+  ['Fiesta Bowl','Dec 30','5:30 PM','TNT'],
+  ['Orange Bowl','Jan 14','5:30 PM','TNT'],
+  ['Sugar Bowl','Jan 15','5:30 PM','ABC/ESPN'],
+  ['Las Vegas, NV','Jan 25','5:30 PM','ABC/ESPN']
+]
+const ends = [4,8,10,11]
+let results = [], picks = {}, round = 0
+function matchup(i, games) {
+  return slots[i].map(s => s > 0 ? s : games[-s-1]?.winner)
+}
+function chance(a,b,i) {
+  const weight = Number(get('mode').value)
+  if(i < 4) {
+    const [favorite,spread] = lines[i]
+    const edge = Math.min(45,Math.round(spread*weight*2/3))
+    return 50 + (a===favorite ? edge : -edge)
+  }
+  return Math.max(5, Math.min(95, 50+(b-a)*weight))
+}
+function simulate(i,games) {
+  const [a,b] = matchup(i,games)
+  const winner = Math.random()*100 < chance(a,b,i) ? a : b
+  const low = 7*(1+Math.floor(Math.random()*4)) + 3*Math.floor(Math.random()*4)
+  const high = low + [1,3,4,7,10,14,17,21][Math.floor(Math.random()*8)]
+  games.push({winner, scores:winner===a?[high,low]:[low,high], upset:winner===Math.max(a,b)})
+}
+function card(i) {
+  const pair = matchup(i,results)
+  const game = results[i]
+  const ready = pair.every(Boolean) && !game
+  const rows = pair.map((seed,j)=>{
+    if(!seed) return '<div class="team pending">Winner of game '+(-slots[i][j])+'</div>'
+    const label = '<span class="seed">'+seed+'</span>'+teams[seed]
+    if(ready) {
+      const picked = picks[i]===seed
+      return '<button class="team '+(picked?'picked':'')+'" data-game="'+i+'" data-seed="'+seed+'" aria-pressed="'+picked+'">'+label+'<b>'+(picked?'✓ ': '')+chance(seed,pair[1-j],i)+'%</b></button>'
+    }
+    const win = game && game.winner===seed
+    return '<div class="team '+(win?'won':'')+'">'+label+'<b>'+(game?game.scores[j]:'Bye')+'</b></div>'
+  }).join('')
+  let note = ready?'Make a prediction':'Awaiting results'
+  if(game) note = (game.upset?'Upset':'Final')+(picks[i]?' · '+(picks[i]===game.winner?'Correct pick':'Missed pick'):'')
+  const [venue,date,time,tv] = schedule[i]
+  const line = i < 4 ? ' · '+teams[lines[i][0]]+' −'+lines[i][1] : ''
+  return '<div class="game"><div class="note"><strong>'+venue+'</strong>'+line+'<br>'+date+' · '+time+' MT · '+tv+'</div><div class="note">G'+(i+1)+' · '+note+'</div>'+rows+'</div>'
+}
+function render() {
+  const done = round===4
+  get('play').disabled = get('finish').disabled = done
+  get('play').textContent = done?'Complete':'Play '+names[round].toLowerCase()
+  get('mode').disabled = results.length>0
+  const correct = results.filter((g,i)=>g.winner===picks[i]).length
+  get('stats').textContent = correct+' correct / '+results.filter((g,i)=>picks[i]).length+' graded picks · '+results.filter(g=>g.upset).length+' upsets'
+  get('status').textContent = done?teams[results[10].winner]+' wins the title!':names[round]+' · '+(Object.keys(picks).length-results.filter((g,i)=>picks[i]).length)+' picks pending'
+  let start = 0
+  get('bracket').innerHTML = ends.map((end,r)=>{
+    let cards = ''
+    while(start<end) cards+=card(start++)
+    if(r===3) cards+='<div id="champ"><small>National champion</small><strong>'+(done?teams[results[10].winner]:'Undecided')+'</strong></div>'
+    return '<section class="round"><h2>'+names[r]+'</h2><div class="games">'+cards+'</div></section>'
+  }).join('')
+}
+get('bracket').onclick = e=>{
+  const button=e.target.closest('button')
+  if(!button) return
+  const i=Number(button.dataset.game), seed=Number(button.dataset.seed)
+  if(picks[i]===seed) delete picks[i]
+  else picks[i]=seed
+  render()
+  get('bracket').querySelector('[data-seed="'+seed+'"]').focus({preventScroll:true})
+}
+function advance() {
+  while(results.length<ends[round]) simulate(results.length,results)
+  round++
+}
+get('play').onclick=()=>{advance();render()}
+get('finish').onclick=()=>{while(round<4) advance();render()}
+get('reset').onclick=()=>{round=0;results=[];picks={};render()}
+get('mode').onchange=()=>{get('odds').textContent='';render()}
+get('sample').onclick=()=>{
+  const counts=teams.map(()=>0)
+  for(let n=0;n<1000;n++){
+    const games=[]
+    for(let i=0;i<11;i++) simulate(i,games)
+    counts[games[10].winner]++
+  }
+  get('odds').innerHTML=teams.map((_,i)=>i).slice(1).sort((a,b)=>counts[b]-counts[a]).map(i=>
+    '<div class="bar">'+teams[i]+'<progress aria-label="'+teams[i]+'" max="1000" value="'+counts[i]+'"></progress>'+(counts[i]/10).toFixed(1)+'%</div>'
+  ).join('')
+}
+render()
+</script>
+</body></html>
